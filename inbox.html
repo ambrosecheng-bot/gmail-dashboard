@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>收件匣儀表板 — Ambrose</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1:      #fcfcfb;
+    --page-plane:     #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --series-1:       #2a78d6; /* blue */
+    --series-2:       #eb6834; /* orange */
+    --series-3:       #1baf7a; /* aqua */
+    --series-4:       #eda100; /* yellow */
+    --series-5:       #e87ba4; /* magenta */
+    --series-6:       #008300; /* green */
+    --series-7:       #4a3aa7; /* violet */
+    --series-8:       #e34948; /* red */
+    --status-good:    #0ca30c;
+    --status-warning: #fab219;
+    --status-serious: #ec835a;
+    --status-critical:#d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1:      #1a1a19;
+      --page-plane:     #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --series-1:       #3987e5;
+      --series-2:       #d95926;
+      --series-3:       #199e70;
+      --series-4:       #c98500;
+      --series-5:       #d55181;
+      --series-6:       #008300;
+      --series-7:       #9085e9;
+      --series-8:       #e66767;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --page-plane:     #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --series-1:       #3987e5;
+    --series-2:       #d95926;
+    --series-3:       #199e70;
+    --series-4:       #c98500;
+    --series-5:       #d55181;
+    --series-6:       #008300;
+    --series-7:       #9085e9;
+    --series-8:       #e66767;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: var(--page-plane);
+    color: var(--text-primary);
+  }
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  header h1 {
+    font-size: 22px;
+    margin: 0;
+    font-weight: 700;
+  }
+  header .sub {
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+  .theme-toggle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    border-radius: 6px;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 800px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .tile .label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .tile .value {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: proportional-nums;
+  }
+  .tile .foot {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+  .tile.warn .value { color: var(--status-serious); }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .card h2 {
+    font-size: 14px;
+    margin: 0 0 4px;
+    font-weight: 700;
+  }
+  .card .desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+  }
+
+  /* bar chart */
+  .bar-row {
+    display: grid;
+    grid-template-columns: 150px 1fr 42px;
+    align-items: center;
+    gap: 10px;
+    height: 26px;
+    margin-bottom: 8px;
+  }
+  .bar-row .name {
+    font-size: 12.5px;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bar-track {
+    background: var(--gridline);
+    border-radius: 4px;
+    height: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .bar-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    border-radius: 4px;
+    background: var(--series-1);
+  }
+  .bar-row .count {
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* reply donut */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .legend-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+
+  /* waiting list */
+  .waiting-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--gridline);
+  }
+  .waiting-item:first-child { border-top: none; padding-top: 0; }
+  .waiting-badge {
+    flex: none;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--status-serious);
+    margin-top: 6px;
+  }
+  .waiting-badge.critical { background: var(--status-critical); }
+  .waiting-item .who {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .waiting-item .what {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+  .waiting-item .when {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .note {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    border-top: 1px solid var(--gridline);
+    margin-top: 20px;
+    padding-top: 14px;
+  }
+  table.tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  table.tbl th, table.tbl td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--gridline);
+    color: var(--text-secondary);
+  }
+  table.tbl th { color: var(--text-muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>📬 收件匣儀表板</h1>
+        <div class="sub">ambrose.cheng.cpa@gmail.com · 近 90 天（2026/05/04 – 2026/08/02）</div>
+      </div>
+      <button class="theme-toggle" onclick="toggleTheme()">切換深色/淺色</button>
+    </header>
+
+    <div class="tiles">
+      <div class="card tile">
+        <div class="label">近90天收到郵件（會話串）</div>
+        <div class="value">~201</div>
+        <div class="foot">平均每天約 2.2 封新對話串</div>
+      </div>
+      <div class="card tile">
+        <div class="label">近90天你發出的郵件</div>
+        <div class="value">45</div>
+        <div class="foot">多數為群發／轉寄，非一對一回覆</div>
+      </div>
+      <div class="card tile warn">
+        <div class="label">粗估回覆率</div>
+        <div class="value">&lt;5%</div>
+        <div class="foot">收到的郵件中，真正得到你回覆的比例很低</div>
+      </div>
+      <div class="card tile warn">
+        <div class="label">目前未讀 / 待處理</div>
+        <div class="value">200+</div>
+        <div class="foot">收件匣幾乎全部未讀，堆積如山</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>誰寄最多（依寄件網域，100封樣本）</h2>
+        <div class="desc">從近期收件匣抽樣約100封郵件的寄件來源統計</div>
+        <div id="senderBars"></div>
+      </div>
+
+      <div class="card">
+        <h2>收信組成</h2>
+        <div class="desc">依內容性質粗略分類（樣本估計）</div>
+        <div id="composition"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>⏳ 現在正等你處理</h2>
+      <div class="desc">真人／機構寄來、需要你回覆或決定的郵件（非行銷信）</div>
+      <div id="waitingList"></div>
+    </div>
+
+    <div class="note">
+      <strong>方法說明：</strong>統計基於 Gmail 搜尋 <code>in:inbox newer_than:90d</code>（估計約201個對話串）與
+      <code>in:sent newer_than:90d</code>（45個對話串），並抽樣約100封收件匣郵件用於寄件人與分類統計。「回覆率」為粗估值——
+      你90天內發出的45封信中，多數是寄給多人的群發／轉寄郵件（例如家人朋友群組、教會通知），而非針對個別來信的直接回覆；
+      我們找到的一對一雙向對話串（例如教會辦公室、游泳學院、朋友聯繫）僅約7組，相對201個收到的對話串而言比例偏低。
+      「未讀/待處理」反映收件匣中大量促銷與電子報造成的視覺堆積，不代表全部都需要行動。
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const cur = root.getAttribute('data-theme');
+  root.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+}
+
+// Top senders by domain (from ~100-thread sample of last 90 days)
+const senders = [
+  { name: "Temu 促銷", count: 5 },
+  { name: "Skool 社群摘要", count: 5 },
+  { name: "Indeed 職缺通知", count: 5 },
+  { name: "Zoom 研討會提醒", count: 4 },
+  { name: "GoHighLevel 行銷信", count: 4 },
+  { name: "Instagram 通知", count: 4 },
+  { name: "Medium 每日摘要", count: 3 },
+  { name: "Virgin Media", count: 3 },
+  { name: "博客來 books.com.tw", count: 3 },
+  { name: "Allen AI 活動提醒", count: 3 },
+];
+const maxCount = Math.max(...senders.map(s => s.count));
+const senderColors = ["var(--series-1)","var(--series-2)","var(--series-3)","var(--series-4)","var(--series-5)","var(--series-6)","var(--series-7)","var(--series-8)","var(--series-1)","var(--series-2)"];
+const senderBars = document.getElementById('senderBars');
+senders.forEach((s, i) => {
+  const row = document.createElement('div');
+  row.className = 'bar-row';
+  const pct = (s.count / maxCount) * 100;
+  row.innerHTML = `
+    <div class="name">${s.name}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${senderColors[i]}"></div></div>
+    <div class="count">${s.count}</div>
+  `;
+  senderBars.appendChild(row);
+});
+
+// Composition legend (qualitative, from sample)
+const comp = [
+  { label: "行銷 / 促銷推廣", pct: "~45%", color: "var(--series-2)" },
+  { label: "電子報 / 內容摘要", pct: "~25%", color: "var(--series-1)" },
+  { label: "服務通知（訂單、帳單、行事曆）", pct: "~15%", color: "var(--series-3)" },
+  { label: "求職 / 職缺提醒", pct: "~8%", color: "var(--series-4)" },
+  { label: "真人往來（親友、機構）", pct: "~7%", color: "var(--series-7)" },
+];
+const compEl = document.getElementById('composition');
+comp.forEach(c => {
+  const line = document.createElement('div');
+  line.className = 'legend-line';
+  line.innerHTML = `<span class="dot" style="background:${c.color}"></span><span style="flex:1">${c.label}</span><span style="font-variant-numeric:tabular-nums; color:var(--text-primary); font-weight:600;">${c.pct}</span>`;
+  compEl.appendChild(line);
+});
+
+// Waiting on you
+const waiting = [
+  { who: "richard@aldermoorfarm.org.uk", what: "「Farm news for Ambrose」— 農場信託重要異動通知，未讀", when: "8月1日", critical:false },
+  { who: "bianca@gotofu.com", what: "會議邀請「Catch-up Meeting (Tofu X Aero Eagle)」8/3 待確認接受或拒絕", when: "7月31日", critical:true },
+  { who: "chivesclub2024@gmail.com", what: "轉寄的訂閱收據，群組信件（含你在內3人），可能需要留意", when: "7月31日", critical:false },
+  { who: "enterprise@base44.com", what: "回覆你的詢問：需改到 Help Center 開支援票才能處理", when: "8月1日", critical:false },
+];
+const waitEl = document.getElementById('waitingList');
+waiting.forEach(w => {
+  const item = document.createElement('div');
+  item.className = 'waiting-item';
+  item.innerHTML = `
+    <div class="waiting-badge ${w.critical ? 'critical' : ''}"></div>
+    <div>
+      <div class="who">${w.who}</div>
+      <div class="what">${w.what}</div>
+      <div class="when">${w.when}</div>
+    </div>
+  `;
+  waitEl.appendChild(item);
+});
+</script>
+</body>
+</html>
